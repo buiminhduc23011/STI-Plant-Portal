@@ -1,0 +1,270 @@
+:root {
+  --primary: #0b7285;
+  --primary-soft: #e6f4f7;
+  --surface: #ffffff;
+  --page-bg: #f3f7fb;
+  --text: #172033;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  min-width: 320px;
+  margin: 0;
+  background: var(--page-bg);
+}
+
+.portal-layout,
+.admin-layout-shell,
+.login-layout {
+  min-height: 100vh;
+  background:
+    linear-gradient(180deg, rgba(11, 114, 133, 0.07), rgba(11, 114, 133, 0) 360px),
+    var(--page-bg);
+}
+
+.page-container {
+  width: min(1240px, calc(100% - 32px));
+  margin: 0 auto;
+  padding: 42px 0 56px;
+}
+
+.hero-bar,
+.admin-topbar {
+  margin-bottom: 24px;
+}
+
+.eyebrow {
+  display: inline-flex;
+  color: var(--primary);
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.page-title.ant-typography,
+.admin-title.ant-typography {
+  margin: 8px 0 8px !important;
+  color: var(--text);
+  font-size: clamp(38px, 5vw, 64px);
+  line-height: 1;
+  letter-spacing: 0;
+}
+
+.admin-title.ant-typography {
+  font-size: clamp(32px, 4vw, 48px);
+}
+
+.page-subtitle.ant-typography {
+  max-width: 720px;
+  margin: 0;
+  color: #607086;
+  font-size: 18px;
+}
+
+.filter-card.ant-card,
+.portal-app-card.ant-card,
+.admin-form-card.ant-card,
+.admin-table-card.ant-card,
+.password-card.ant-card,
+.login-card.ant-card,
+.state-card.ant-card {
+  border: 1px solid #dbe5ef;
+  box-shadow: 0 14px 32px rgba(18, 38, 63, 0.07);
+}
+
+.filter-card {
+  margin-bottom: 24px;
+}
+
+.search-input {
+  width: min(420px, 100%);
+}
+
+.category-segmented {
+  max-width: 700px;
+}
+
+.category-segmented .ant-segmented-group {
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.category-segmented .ant-segmented-item {
+  min-width: 72px;
+}
+
+.category-segmented .ant-segmented-item-label {
+  overflow: visible;
+  text-overflow: clip;
+}
+
+.category-segmented .ant-segmented-item-selected {
+  color: #fff;
+  background: var(--primary);
+}
+
+.portal-app-card.ant-card {
+  height: 100%;
+}
+
+.portal-app-card .ant-card-body {
+  display: grid;
+  grid-template-rows: auto auto 1fr auto;
+  gap: 14px;
+  min-height: 286px;
+}
+
+.card-topline {
+  min-height: 64px;
+}
+
+.app-title.ant-typography {
+  margin: 0;
+  color: #111827;
+}
+
+.app-description.ant-typography {
+  min-height: 52px;
+  margin: 0;
+  color: #607086;
+  line-height: 1.55;
+}
+
+.category-tag.ant-tag {
+  height: 28px;
+  margin-inline-end: 0;
+  padding: 3px 10px;
+  border-radius: 6px;
+  font-weight: 700;
+}
+
+.app-avatar.ant-avatar {
+  color: var(--primary);
+  background: var(--primary-soft);
+  font-weight: 800;
+}
+
+.category-agv.ant-avatar {
+  color: #9a5b00;
+  background: #fff7e6;
+}
+
+.category-mes.ant-avatar {
+  color: #075985;
+  background: #e0f2fe;
+}
+
+.category-camera.ant-avatar {
+  color: #365314;
+  background: #ecfccb;
+}
+
+.category-plc.ant-avatar {
+  color: #9f1239;
+  background: #ffe4e6;
+}
+
+.category-report.ant-avatar {
+  color: #6d28d9;
+  background: #f3e8ff;
+}
+
+.state-card {
+  display: grid;
+  place-items: center;
+  min-height: 180px;
+}
+
+.login-layout {
+  display: grid;
+  place-items: center;
+  padding: 24px;
+}
+
+.login-card.ant-card {
+  width: min(440px, 100%);
+}
+
+.login-heading {
+  margin: 18px 0 26px;
+}
+
+.login-heading .ant-typography {
+  margin-bottom: 0;
+}
+
+.password-card {
+  margin-bottom: 20px;
+}
+
+.password-card .ant-form-inline {
+  gap: 10px;
+  align-items: center;
+}
+
+.admin-form-card,
+.admin-table-card {
+  height: 100%;
+}
+
+.full-width {
+  width: 100%;
+}
+
+.upload-line {
+  display: flex;
+  gap: 14px;
+  align-items: flex-start;
+  margin-bottom: 18px;
+}
+
+.logo-preview.ant-avatar {
+  flex: 0 0 auto;
+  color: var(--primary);
+  background: var(--primary-soft);
+  font-weight: 800;
+}
+
+.switch-line .ant-form-item {
+  margin-bottom: 18px;
+}
+
+.table-app-text {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+@media (max-width: 760px) {
+  .page-container {
+    width: min(100% - 24px, 1240px);
+    padding-top: 28px;
+  }
+
+  .page-title.ant-typography,
+  .admin-title.ant-typography {
+    font-size: 34px;
+  }
+
+  .page-subtitle.ant-typography {
+    font-size: 16px;
+  }
+
+  .search-input,
+  .category-segmented {
+    width: 100%;
+    max-width: none;
+  }
+
+  .category-segmented .ant-segmented-group {
+    flex-wrap: wrap;
+  }
+
+  .password-card .ant-form-inline {
+    display: grid;
+  }
+}

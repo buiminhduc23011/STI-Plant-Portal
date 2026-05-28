@@ -1,0 +1,21 @@
+# .NET
+bin/
+obj/
+*.user
+*.suo
+
+# SQLite runtime database
+*.db
+*.db-shm
+*.db-wal
+
+# Frontend
+node_modules/
+dist/
+
+# Runtime uploads; keep the folder placeholder
+src/STI.PlantPortal.Api/wwwroot/uploads/*
+!src/STI.PlantPortal.Api/wwwroot/uploads/.gitkeep
+
+# Local editor settings
+.vscode/
