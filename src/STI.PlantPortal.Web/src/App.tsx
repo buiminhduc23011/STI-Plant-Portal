@@ -13,16 +13,12 @@ import {
   Layout,
   Result,
   Row,
-  Segmented,
-  Select,
   Space,
   Spin,
   Switch,
   Table,
-  Tag,
   Typography,
   Upload,
-  theme,
 } from 'antd'
 import type { UploadFile, UploadProps } from 'antd'
 import {
@@ -48,22 +44,21 @@ import type {
   AdminApplication,
   AdminApplicationPayload,
   AdminSession,
-  Category,
   PublicApplication,
 } from './types'
 
-const primaryColor = '#0b7285'
-const categories: Category[] = ['All', 'SCADA', 'AGV', 'MES', 'Camera', 'PLC', 'Report', 'Other']
-const appCategories = categories.filter((category) => category !== 'All') as Exclude<Category, 'All'>[]
 const sessionKey = 'sti-plant-portal-admin'
+const defaultCategory = 'Other'
+const appLogoSrc = '/Logo.png'
 
-const emptyForm: AdminApplicationPayload = {
+type AdminApplicationFormValues = Omit<AdminApplicationPayload, 'category'>
+
+const emptyForm: AdminApplicationFormValues = {
   name: '',
   slug: '',
   url: '',
   description: '',
   logoPath: '',
-  category: 'Other',
   sortOrder: 100,
   isEnabled: true,
   openInNewTab: true,
@@ -71,35 +66,7 @@ const emptyForm: AdminApplicationPayload = {
 
 function App() {
   return (
-    <ConfigProvider
-      theme={{
-        algorithm: theme.defaultAlgorithm,
-        token: {
-          colorPrimary: primaryColor,
-          borderRadius: 8,
-          colorBgLayout: '#f3f7fb',
-          colorText: '#172033',
-          fontFamily:
-            'Aptos, "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, sans-serif',
-        },
-        components: {
-          Button: {
-            controlHeight: 42,
-            fontWeight: 700,
-            primaryShadow: '0 8px 20px rgba(11, 114, 133, 0.18)',
-          },
-          Card: {
-            borderRadiusLG: 8,
-          },
-          Input: {
-            controlHeight: 42,
-          },
-          Select: {
-            controlHeight: 42,
-          },
-        },
-      }}
-    >
+    <ConfigProvider>
       <AntApp>
         <Shell />
       </AntApp>
@@ -171,7 +138,6 @@ function PortalPage({
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [query, setQuery] = useState('')
-  const [selectedCategory, setSelectedCategory] = useState<Category>('All')
 
   const loadApps = useCallback(async () => {
     setLoading(true)
@@ -197,11 +163,10 @@ function PortalPage({
     const normalizedQuery = query.trim().toLowerCase()
 
     return apps.filter((app) => {
-      const matchesCategory = selectedCategory === 'All' || app.category === selectedCategory
       const searchableText = `${app.name} ${app.description ?? ''}`.toLowerCase()
-      return matchesCategory && (!normalizedQuery || searchableText.includes(normalizedQuery))
+      return !normalizedQuery || searchableText.includes(normalizedQuery)
     })
-  }, [apps, query, selectedCategory])
+  }, [apps, query])
 
   const openApp = (app: PublicApplication) => {
     const href = `${API_BASE_URL}/go/${encodeURIComponent(app.slug)}`
@@ -215,23 +180,30 @@ function PortalPage({
   return (
     <Layout className="portal-layout">
       <Layout.Content className="page-container">
-        <Flex align="flex-start" className="hero-bar" gap={24} justify="space-between" wrap>
-          <div>
-            <Typography.Text className="eyebrow">Factory Access Hub</Typography.Text>
-            <Typography.Title className="page-title" level={1}>
-              STI Plant Portal
-            </Typography.Title>
-            <Typography.Paragraph className="page-subtitle">
-              Một điểm truy cập cho SCADA, AGV, MES, Camera, PLC và báo cáo sản xuất.
-            </Typography.Paragraph>
+        <Flex align="center" className="portal-nav" gap={16} justify="space-between" wrap>
+          <div className="nav-brand">
+            <img alt="STI" className="brand-logo" src={appLogoSrc} />
           </div>
-          <Button icon={<LockOutlined />} onClick={() => navigate('/admin/apps')} size="large">
+          <Button className="admin-button" icon={<LockOutlined />} onClick={() => navigate('/admin/apps')} size="large">
             Admin
           </Button>
         </Flex>
 
-        <Card className="filter-card" styles={{ body: { padding: 16 } }}>
-          <Flex align="center" gap={16} justify="space-between" wrap>
+        <section className="portal-hero">
+          <div className="hero-copy">
+            <Typography.Text className="eyebrow">Factory Access</Typography.Text>
+            <Typography.Title className="page-title" level={1}>
+              Truy cập ứng dụng nhà máy
+            </Typography.Title>
+            <Typography.Paragraph className="page-subtitle">
+              Mở nhanh các phần mềm sản xuất, giám sát và báo cáo vận hành.
+            </Typography.Paragraph>
+          </div>
+          <div className="hero-actions">
+            <div className="hero-stat">
+              <span>{apps.length}</span>
+              <small>Ứng dụng khả dụng</small>
+            </div>
             <Input
               allowClear
               className="search-input"
@@ -241,16 +213,8 @@ function PortalPage({
               size="large"
               value={query}
             />
-            <Segmented
-              block
-              className="category-segmented"
-              onChange={(value) => setSelectedCategory(value as Category)}
-              options={categories}
-              size="large"
-              value={selectedCategory}
-            />
-          </Flex>
-        </Card>
+          </div>
+        </section>
 
         {loading ? (
           <Card className="state-card">
@@ -284,24 +248,34 @@ function PortalPage({
         ) : null}
 
         {!loading && !error && filteredApps.length > 0 ? (
-          <Row gutter={[20, 20]}>
+          <>
+            <Flex align="end" className="section-heading" justify="space-between" wrap>
+              <div>
+                <Typography.Title level={2}>Ứng dụng</Typography.Title>
+                <Typography.Text type="secondary">
+                  {filteredApps.length} kết quả phù hợp
+                </Typography.Text>
+              </div>
+            </Flex>
+            <Row className="apps-grid" gutter={[24, 24]}>
             {filteredApps.map((app) => (
               <Col key={app.id} lg={8} md={12} sm={24} xl={6} xs={24}>
                 <Card className="portal-app-card" hoverable>
-                  <Flex className="card-topline" justify="space-between">
+                  <div className="app-card-accent" />
+                  <div className="app-card-main">
                     <AppLogo app={app} />
-                    <Tag className="category-tag" color="processing">
-                      {app.category}
-                    </Tag>
-                  </Flex>
-                  <Typography.Title className="app-title" level={4}>
-                    {app.name}
-                  </Typography.Title>
-                  <Typography.Paragraph className="app-description">
-                    {app.description || 'Chưa có mô tả.'}
-                  </Typography.Paragraph>
+                    <div>
+                      <Typography.Title className="app-title" level={4}>
+                        {app.name}
+                      </Typography.Title>
+                      <Typography.Paragraph className="app-description">
+                        {app.description || 'Chưa có mô tả.'}
+                      </Typography.Paragraph>
+                    </div>
+                  </div>
                   <Button
                     block
+                    className="launch-button"
                     icon={<ExportOutlined />}
                     onClick={() => openApp(app)}
                     size="large"
@@ -312,7 +286,8 @@ function PortalPage({
                 </Card>
               </Col>
             ))}
-          </Row>
+            </Row>
+          </>
         ) : null}
       </Layout.Content>
     </Layout>
@@ -351,8 +326,9 @@ function LoginPage({
           Portal
         </Button>
         <div className="login-heading">
+          <img alt="STI" className="login-logo" src={appLogoSrc} />
           <Typography.Text className="eyebrow">Admin Console</Typography.Text>
-          <Typography.Title level={1}>STI Plant Portal</Typography.Title>
+          <Typography.Title level={1}>Đăng nhập quản trị</Typography.Title>
         </div>
         <Form
           initialValues={{ username: 'admin' }}
@@ -395,7 +371,7 @@ function AdminAppsPage({
   const [logoPreviewUrl, setLogoPreviewUrl] = useState<string | null>(null)
   const logoPreviewObjectUrl = useRef<string | null>(null)
   const [saving, setSaving] = useState(false)
-  const [appForm] = Form.useForm<AdminApplicationPayload>()
+  const [appForm] = Form.useForm<AdminApplicationFormValues>()
   const [passwordForm] = Form.useForm<{ currentPassword: string; newPassword: string }>()
 
   const loadApps = useCallback(async () => {
@@ -456,7 +432,7 @@ function AdminAppsPage({
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }
 
-  const submitApp = async (values: AdminApplicationPayload) => {
+  const submitApp = async (values: AdminApplicationFormValues) => {
     const payload = normalizePayload(values)
     const validationError = validateAppForm(payload, logoFile)
     if (validationError) {
@@ -565,11 +541,14 @@ function AdminAppsPage({
     <Layout className="admin-layout-shell">
       <Layout.Content className="page-container">
         <Flex align="flex-start" className="admin-topbar" gap={16} justify="space-between" wrap>
-          <div>
-            <Typography.Text className="eyebrow">Admin Console</Typography.Text>
-            <Typography.Title className="admin-title" level={1}>
-              Quản lý ứng dụng
-            </Typography.Title>
+          <div className="brand-heading brand-heading-compact">
+            <img alt="STI" className="brand-logo" src={appLogoSrc} />
+            <div>
+              <Typography.Text className="eyebrow">Admin Console</Typography.Text>
+              <Typography.Title className="admin-title" level={1}>
+                Quản lý ứng dụng
+              </Typography.Title>
+            </div>
           </div>
           <Space wrap>
             <Button icon={<AppstoreOutlined />} onClick={() => navigate('/')} size="large">
@@ -660,12 +639,7 @@ function AdminAppsPage({
                 </Form.Item>
 
                 <Row gutter={12}>
-                  <Col sm={12} xs={24}>
-                    <Form.Item label="Category" name="category" rules={[{ required: true }]}>
-                      <Select options={appCategories.map((value) => ({ value, label: value }))} />
-                    </Form.Item>
-                  </Col>
-                  <Col sm={12} xs={24}>
+                  <Col sm={24} xs={24}>
                     <Form.Item label="SortOrder" name="sortOrder">
                       <InputNumber className="full-width" min={0} />
                     </Form.Item>
@@ -721,11 +695,6 @@ function AdminAppsPage({
                       </Space>
                     ),
                   },
-                  {
-                    title: 'Category',
-                    dataIndex: 'category',
-                    render: (category: string) => <Tag color="processing">{category}</Tag>,
-                  },
                   { title: 'Sort', dataIndex: 'sortOrder', width: 80 },
                   {
                     title: 'Status',
@@ -769,18 +738,13 @@ function AppLogo({
   app,
   compact = false,
 }: {
-  app: Pick<PublicApplication, 'category' | 'logoPath' | 'name'>
+  app: Pick<PublicApplication, 'logoPath' | 'name'>
   compact?: boolean
 }) {
   const logoUrl = buildAssetUrl(app.logoPath)
 
   return (
-    <Avatar
-      className={`app-avatar category-${app.category.toLowerCase()}`}
-      shape="square"
-      size={compact ? 42 : 64}
-      src={logoUrl || undefined}
-    >
+    <Avatar className="app-avatar" shape="square" size={compact ? 42 : 64} src={logoUrl || undefined}>
       {initials(app.name)}
     </Avatar>
   )
@@ -811,9 +775,10 @@ function slugify(value: string) {
     .replace(/^-+|-+$/g, '')
 }
 
-function normalizePayload(payload: AdminApplicationPayload): AdminApplicationPayload {
+function normalizePayload(payload: AdminApplicationFormValues): AdminApplicationPayload {
   return {
     ...payload,
+    category: defaultCategory,
     name: payload.name.trim(),
     slug: slugify(payload.slug),
     url: payload.url.trim(),
