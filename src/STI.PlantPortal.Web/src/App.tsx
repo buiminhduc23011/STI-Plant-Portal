@@ -9,7 +9,6 @@ import {
   Flex,
   Form,
   Input,
-  InputNumber,
   Layout,
   Result,
   Row,
@@ -19,6 +18,8 @@ import {
   Table,
   Typography,
   Upload,
+  Modal,
+  Tag,
 } from 'antd'
 import type { UploadFile, UploadProps } from 'antd'
 import {
@@ -27,19 +28,16 @@ import {
   DeleteOutlined,
   EditOutlined,
   ExportOutlined,
-  EyeInvisibleOutlined,
-  EyeOutlined,
   LockOutlined,
   LogoutOutlined,
   PlusOutlined,
   ReloadOutlined,
   SaveOutlined,
-  SearchOutlined,
   UploadOutlined,
 } from '@ant-design/icons'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import './App.css'
-import { API_BASE_URL, api, buildAssetUrl } from './services/api'
+import { api, buildAssetUrl, ApiError } from './services/api'
 import type {
   AdminApplication,
   AdminApplicationPayload,
@@ -66,7 +64,13 @@ const emptyForm: AdminApplicationFormValues = {
 
 function App() {
   return (
-    <ConfigProvider>
+    <ConfigProvider
+      theme={{
+        token: {
+          colorPrimary: '#095EE7',
+        },
+      }}
+    >
       <AntApp>
         <Shell />
       </AntApp>
@@ -106,7 +110,7 @@ function Shell() {
     }
   }, [])
 
-  const isAdminRoute = route === '/admin' || route.startsWith('/admin/')
+  const isAdminRoute = route === '/config' || route.startsWith('/config/')
 
   if (isAdminRoute && !session) {
     return <LoginPage navigate={navigate} notify={notify} saveSession={saveSession} />
@@ -124,20 +128,28 @@ function Shell() {
     )
   }
 
-  return <PortalPage navigate={navigate} notify={notify} />
+  return <PortalPage notify={notify} />
 }
 
 function PortalPage({
-  navigate,
   notify,
 }: {
-  navigate: (path: string) => void
   notify: (message: string, tone?: 'success' | 'error' | 'info') => void
 }) {
   const [apps, setApps] = useState<PublicApplication[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
-  const [query, setQuery] = useState('')
+  const query = ''
+  const [time, setTime] = useState(() => new Date())
+
+  useEffect(() => {
+    const timer = setInterval(() => setTime(new Date()), 1000)
+    return () => clearInterval(timer)
+  }, [])
+
+  const timeString = time.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', second: '2-digit' })
+  const dateString = time.toLocaleDateString('vi-VN', { weekday: 'long', day: '2-digit', month: '2-digit', year: 'numeric' })
+  const formattedDate = dateString.charAt(0).toUpperCase() + dateString.slice(1)
 
   const loadApps = useCallback(async () => {
     setLoading(true)
@@ -169,7 +181,7 @@ function PortalPage({
   }, [apps, query])
 
   const openApp = (app: PublicApplication) => {
-    const href = `${API_BASE_URL}/go/${encodeURIComponent(app.slug)}`
+    const href = app.url
     if (app.openInNewTab) {
       window.open(href, '_blank', 'noopener,noreferrer')
     } else {
@@ -180,39 +192,29 @@ function PortalPage({
   return (
     <Layout className="portal-layout">
       <Layout.Content className="page-container">
-        <Flex align="center" className="portal-nav" gap={16} justify="space-between" wrap>
-          <div className="nav-brand">
-            <img alt="STI" className="brand-logo" src={appLogoSrc} />
-          </div>
-          <Button className="admin-button" icon={<LockOutlined />} onClick={() => navigate('/admin/apps')} size="large">
-            Admin
-          </Button>
-        </Flex>
-
         <section className="portal-hero">
           <div className="hero-copy">
-            <Typography.Text className="eyebrow">Factory Access</Typography.Text>
-            <Typography.Title className="page-title" level={1}>
-              Truy cập ứng dụng nhà máy
-            </Typography.Title>
+            <div style={{ color: '#ffffff', fontSize: '15px', fontWeight: 700, letterSpacing: '0.03em', textTransform: 'uppercase', position: 'relative', top: '-18px', marginBottom: '4px' }}>
+              CÔNG TY TNHH DV&TM GIẢI PHÁP KỸ THUẬT CÔNG NGHIỆP VIỆT NAM
+            </div>
+            <Flex align="center" gap={20} style={{ marginBottom: 12 }} wrap>
+              <a href="https://stivietnam.com/" target="_blank" rel="noopener noreferrer" style={{ display: 'flex', alignItems: 'center' }}>
+                <div style={{ background: '#ffffff', padding: '10px 20px', borderRadius: '10px', display: 'flex', alignItems: 'center', boxShadow: '0 4px 16px rgba(0, 0, 0, 0.25)', cursor: 'pointer', transition: 'all 0.3s ease' }} className="hero-logo-btn">
+                  <img alt="STI" src={appLogoSrc} style={{ height: '42px', width: 'auto', display: 'block' }} />
+                </div>
+              </a>
+              <Typography.Title className="page-title" level={1} style={{ margin: 0, color: '#ffffff', fontWeight: 700, fontSize: '36px', lineHeight: 1.25 }}>
+                Truy cập ứng dụng nhà máy
+              </Typography.Title>
+            </Flex>
             <Typography.Paragraph className="page-subtitle">
               Mở nhanh các phần mềm sản xuất, giám sát và báo cáo vận hành.
             </Typography.Paragraph>
           </div>
-          <div className="hero-actions">
-            <div className="hero-stat">
-              <span>{apps.length}</span>
-              <small>Ứng dụng khả dụng</small>
-            </div>
-            <Input
-              allowClear
-              className="search-input"
-              onChange={(event) => setQuery(event.target.value)}
-              placeholder="Tìm theo tên hoặc mô tả"
-              prefix={<SearchOutlined />}
-              size="large"
-              value={query}
-            />
+
+          <div className="hero-status-widget">
+            <div className="status-clock">{timeString}</div>
+            <div className="status-date">{formattedDate}</div>
           </div>
         </section>
 
@@ -249,47 +251,52 @@ function PortalPage({
 
         {!loading && !error && filteredApps.length > 0 ? (
           <>
-            <Flex align="end" className="section-heading" justify="space-between" wrap>
+            <Flex align="center" className="section-heading" justify="space-between" wrap>
               <div>
-                <Typography.Title level={2}>Ứng dụng</Typography.Title>
-                <Typography.Text type="secondary">
-                  {filteredApps.length} kết quả phù hợp
-                </Typography.Text>
+                <Typography.Title level={2} style={{ display: 'flex', alignItems: 'center', gap: '8px', margin: 0 }}>
+                  <AppstoreOutlined style={{ color: 'var(--primary)' }} /> Ứng dụng
+                </Typography.Title>
               </div>
             </Flex>
             <Row className="apps-grid" gutter={[24, 24]}>
-            {filteredApps.map((app) => (
-              <Col key={app.id} lg={8} md={12} sm={24} xl={6} xs={24}>
-                <Card className="portal-app-card" hoverable>
-                  <div className="app-card-accent" />
-                  <div className="app-card-main">
-                    <AppLogo app={app} />
-                    <div>
-                      <Typography.Title className="app-title" level={4}>
-                        {app.name}
-                      </Typography.Title>
+              {filteredApps.map((app) => (
+                <Col key={app.id} lg={8} md={12} sm={24} xl={6} xs={24}>
+                  <Card className="portal-app-card" hoverable>
+                    <div className="app-card-accent" />
+                    <div className="app-card-main">
+                      <Flex align="center" gap={12} className="app-card-header">
+                        <AppLogo app={app} />
+                        <Typography.Title className="app-title" level={4} style={{ margin: 0 }}>
+                          {app.name}
+                        </Typography.Title>
+                      </Flex>
                       <Typography.Paragraph className="app-description">
                         {app.description || 'Chưa có mô tả.'}
                       </Typography.Paragraph>
                     </div>
-                  </div>
-                  <Button
-                    block
-                    className="launch-button"
-                    icon={<ExportOutlined />}
-                    onClick={() => openApp(app)}
-                    size="large"
-                    type="primary"
-                  >
-                    Mở phần mềm
-                  </Button>
-                </Card>
-              </Col>
-            ))}
+                    <Button
+                      block
+                      className="launch-button"
+                      icon={<ExportOutlined />}
+                      onClick={() => openApp(app)}
+                      size="large"
+                      type="primary"
+                    >
+                      Mở phần mềm
+                    </Button>
+                  </Card>
+                </Col>
+              ))}
             </Row>
           </>
         ) : null}
+
       </Layout.Content>
+      <Layout.Footer className="portal-footer">
+        <Typography.Text type="secondary" style={{ fontSize: '12px' }}>
+          Design by <a href="https://stivietnam.com/" target="_blank" rel="noopener noreferrer" style={{ color: 'inherit', fontWeight: 'bold', textDecoration: 'underline' }}>STI.Automation</a> | Release Date: 02/06/2026
+        </Typography.Text>
+      </Layout.Footer>
     </Layout>
   )
 }
@@ -311,7 +318,7 @@ function LoginPage({
       const session = await api.login(values.username, values.password)
       saveSession(session)
       notify('Đăng nhập thành công.', 'success')
-      navigate('/admin/apps')
+      navigate('/config/apps')
     } catch (err) {
       notify(err instanceof Error ? err.message : 'Đăng nhập thất bại.', 'error')
     } finally {
@@ -367,23 +374,37 @@ function AdminAppsPage({
   const [apps, setApps] = useState<AdminApplication[]>([])
   const [loading, setLoading] = useState(true)
   const [editingId, setEditingId] = useState<number | null>(null)
+  const [isModalOpen, setIsModalOpen] = useState(false)
+  const [draggedRow, setDraggedRow] = useState<AdminApplication | null>(null)
   const [logoFile, setLogoFile] = useState<File | null>(null)
   const [logoPreviewUrl, setLogoPreviewUrl] = useState<string | null>(null)
   const logoPreviewObjectUrl = useRef<string | null>(null)
   const [saving, setSaving] = useState(false)
   const [appForm] = Form.useForm<AdminApplicationFormValues>()
-  const [passwordForm] = Form.useForm<{ currentPassword: string; newPassword: string }>()
+
+  const handleApiError = useCallback(
+    (err: unknown, fallbackMessage: string) => {
+      if (err instanceof ApiError && err.status === 401) {
+        notify('Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.', 'error')
+        saveSession(null)
+        navigate('/config/login')
+      } else {
+        notify(err instanceof Error ? err.message : fallbackMessage, 'error')
+      }
+    },
+    [navigate, notify, saveSession],
+  )
 
   const loadApps = useCallback(async () => {
     setLoading(true)
     try {
       setApps(await api.getAdminApps(session.token))
     } catch (err) {
-      notify(err instanceof Error ? err.message : 'Không thể tải danh sách app.', 'error')
+      handleApiError(err, 'Không thể tải danh sách app.')
     } finally {
       setLoading(false)
     }
-  }, [notify, session.token])
+  }, [handleApiError, session.token])
 
   useEffect(() => {
     const timerId = window.setTimeout(() => {
@@ -425,11 +446,21 @@ function AdminAppsPage({
     appForm.setFieldsValue(emptyForm)
   }
 
+  const openCreateModal = () => {
+    resetForm()
+    setIsModalOpen(true)
+  }
+
+  const closeModal = () => {
+    setIsModalOpen(false)
+    resetForm()
+  }
+
   const editApp = (app: AdminApplication) => {
     setEditingId(app.id)
     setSelectedLogoFile(null)
     appForm.setFieldsValue(toPayload(app))
-    window.scrollTo({ top: 0, behavior: 'smooth' })
+    setIsModalOpen(true)
   }
 
   const submitApp = async (values: AdminApplicationFormValues) => {
@@ -452,10 +483,10 @@ function AdminAppsPage({
       }
 
       notify(editingId === null ? 'Đã thêm ứng dụng.' : 'Đã cập nhật ứng dụng.', 'success')
-      resetForm()
+      closeModal()
       await loadApps()
     } catch (err) {
-      notify(err instanceof Error ? err.message : 'Lưu ứng dụng thất bại.', 'error')
+      handleApiError(err, 'Lưu ứng dụng thất bại.')
     } finally {
       setSaving(false)
     }
@@ -469,11 +500,15 @@ function AdminAppsPage({
       okButtonProps: { danger: true },
       cancelText: 'Hủy',
       onOk: async () => {
-        await api.deleteAdminApp(session.token, app.id)
-        notify('Đã xóa ứng dụng.', 'success')
-        await loadApps()
-        if (editingId === app.id) {
-          resetForm()
+        try {
+          await api.deleteAdminApp(session.token, app.id)
+          notify('Đã xóa ứng dụng.', 'success')
+          await loadApps()
+          if (editingId === app.id) {
+            closeModal()
+          }
+        } catch (err) {
+          handleApiError(err, 'Xóa ứng dụng thất bại.')
         }
       },
     })
@@ -488,7 +523,7 @@ function AdminAppsPage({
       notify(app.isEnabled ? 'Đã tắt ứng dụng.' : 'Đã bật ứng dụng.', 'success')
       await loadApps()
     } catch (err) {
-      notify(err instanceof Error ? err.message : 'Cập nhật trạng thái thất bại.', 'error')
+      handleApiError(err, 'Cập nhật trạng thái thất bại.')
     }
   }
 
@@ -499,19 +534,10 @@ function AdminAppsPage({
       // Client-side token removal still completes logout for this JWT flow.
     }
     saveSession(null)
-    navigate('/admin/login')
+    navigate('/config/login')
   }
 
-  const changePassword = async (values: { currentPassword: string; newPassword: string }) => {
-    try {
-      await api.changePassword(session.token, values.currentPassword, values.newPassword)
-      saveSession({ ...session, mustChangePassword: false })
-      passwordForm.resetFields()
-      notify('Đã đổi mật khẩu.', 'success')
-    } catch (err) {
-      notify(err instanceof Error ? err.message : 'Đổi mật khẩu thất bại.', 'error')
-    }
-  }
+
 
   const watchedName = Form.useWatch('name', appForm) ?? ''
   const watchedLogoPath = Form.useWatch('logoPath', appForm) ?? ''
@@ -540,12 +566,11 @@ function AdminAppsPage({
   return (
     <Layout className="admin-layout-shell">
       <Layout.Content className="page-container">
-        <Flex align="flex-start" className="admin-topbar" gap={16} justify="space-between" wrap>
+        <Flex align="center" className="admin-topbar" gap={16} justify="space-between" wrap>
           <div className="brand-heading brand-heading-compact">
             <img alt="STI" className="brand-logo" src={appLogoSrc} />
             <div>
-              <Typography.Text className="eyebrow">Admin Console</Typography.Text>
-              <Typography.Title className="admin-title" level={1}>
+              <Typography.Title className="admin-title" level={1} style={{ margin: 0, fontSize: '28px', fontWeight: 700 }}>
                 Quản lý ứng dụng
               </Typography.Title>
             </div>
@@ -560,175 +585,166 @@ function AdminAppsPage({
           </Space>
         </Flex>
 
-        {session.mustChangePassword ? (
-          <Card className="password-card">
-            <Form
-              form={passwordForm}
-              layout="inline"
-              onFinish={(values) => void changePassword(values)}
-              requiredMark={false}
-            >
-              <Typography.Text strong>Admin mặc định cần đổi mật khẩu.</Typography.Text>
-              <Form.Item name="currentPassword" rules={[{ required: true }]}>
-                <Input.Password placeholder="Mật khẩu hiện tại" />
-              </Form.Item>
-              <Form.Item
-                name="newPassword"
-                rules={[{ min: 8, message: 'Tối thiểu 8 ký tự.' }, { required: true }]}
-              >
-                <Input.Password placeholder="Mật khẩu mới" />
-              </Form.Item>
-              <Button htmlType="submit" icon={<SaveOutlined />} type="primary">
-                Đổi mật khẩu
-              </Button>
-            </Form>
-          </Card>
-        ) : null}
+        <Card
+          className="admin-table-card"
+          title="Danh sách ứng dụng"
+          extra={
+            <Button type="primary" icon={<PlusOutlined />} onClick={openCreateModal} size="large">
+              Thêm ứng dụng
+            </Button>
+          }
+        >
+          <Table
+            columns={[
+              {
+                title: 'App',
+                dataIndex: 'name',
+                render: (_, app) => (
+                  <Space>
+                    <AppLogo app={app} compact />
+                    <div className="table-app-text">
+                      <Typography.Text strong>{app.name}</Typography.Text>
+                    </div>
+                  </Space>
+                ),
+              },
+              {
+                title: 'URL',
+                dataIndex: 'url',
+                render: (url: string) => (
+                  <a href={url} target="_blank" rel="noopener noreferrer" style={{ wordBreak: 'break-all', color: 'var(--primary)' }}>
+                    {url}
+                  </a>
+                ),
+              },
+              {
+                title: 'Status',
+                dataIndex: 'isEnabled',
+                width: 120,
+                render: (isEnabled: boolean) => (
+                  <Tag color={isEnabled ? 'success' : 'error'} style={{ minWidth: '80px', textAlign: 'center', fontWeight: 600, fontFamily: 'inherit' }}>
+                    {isEnabled ? 'Active' : 'Deactive'}
+                  </Tag>
+                ),
+              },
+              {
+                title: 'Actions',
+                key: 'actions',
+                width: 180,
+                render: (_, app) => (
+                  <Space size="middle">
+                    <Switch
+                      checked={app.isEnabled}
+                      onChange={() => void toggleApp(app)}
+                      size="small"
+                    />
+                    <Button icon={<EditOutlined />} onClick={() => editApp(app)} />
+                    <Button danger icon={<DeleteOutlined />} onClick={() => deleteApp(app)} />
+                  </Space>
+                ),
+              },
+            ]}
+            dataSource={apps}
+            loading={loading}
+            pagination={{ pageSize: 5, showTotal: (total) => `Tổng số ${total} ứng dụng` }}
+            rowKey="id"
+            scroll={{ x: 760 }}
+            onRow={(record) => ({
+              draggable: true,
+              style: { cursor: 'grab' },
+              onDragStart: (event) => {
+                event.dataTransfer.effectAllowed = 'move'
+                setDraggedRow(record)
+              },
+              onDragOver: (event) => {
+                event.preventDefault()
+              },
+              onDrop: async (event) => {
+                event.preventDefault()
+                if (!draggedRow || draggedRow.id === record.id) return
 
-        <Row align="top" gutter={[20, 20]}>
-          <Col lg={9} md={24} xs={24}>
-            <Card
-              className="admin-form-card"
-              extra={
-                editingId !== null ? (
-                  <Button icon={<PlusOutlined />} onClick={resetForm} type="link">
-                    Tạo mới
-                  </Button>
-                ) : null
+                const oldIndex = apps.findIndex((item) => item.id === draggedRow.id)
+                const newIndex = apps.findIndex((item) => item.id === record.id)
+
+                const nextApps = [...apps]
+                nextApps.splice(oldIndex, 1)
+                nextApps.splice(newIndex, 0, draggedRow)
+
+                setApps(nextApps)
+
+                try {
+                  await api.reorderApps(session.token, nextApps.map((a) => a.id))
+                  notify('Đã cập nhật thứ tự hiển thị.', 'success')
+                } catch (err) {
+                  handleApiError(err, 'Không thể cập nhật thứ tự.')
+                }
               }
-              title={editingId === null ? 'Thêm ứng dụng' : 'Sửa ứng dụng'}
-            >
-              <Form
-                form={appForm}
-                initialValues={emptyForm}
-                layout="vertical"
-                onFinish={(values) => void submitApp(values)}
-                requiredMark={false}
-              >
-                <Row gutter={12}>
-                  <Col sm={12} xs={24}>
-                    <Form.Item label="Name" name="name" rules={[{ required: true }]}>
-                      <Input
-                        onChange={(event) => {
-                          if (!appForm.getFieldValue('slug')) {
-                            appForm.setFieldValue('slug', slugify(event.target.value))
-                          }
-                        }}
-                      />
-                    </Form.Item>
-                  </Col>
-                  <Col sm={12} xs={24}>
-                    <Form.Item
-                      label="Slug"
-                      name="slug"
-                      rules={[
-                        { required: true },
-                        {
-                          pattern: /^[a-z0-9]+(?:-[a-z0-9]+)*$/,
-                          message: 'Chỉ dùng chữ thường, số và dấu gạch ngang.',
-                        },
-                      ]}
-                    >
-                      <Input onChange={(event) => appForm.setFieldValue('slug', slugify(event.target.value))} />
-                    </Form.Item>
-                  </Col>
-                </Row>
+            })}
+          />
+        </Card>
 
-                <Form.Item label="Url" name="url" rules={[{ required: true }, { type: 'url' }]}>
-                  <Input placeholder="https://..." />
+        <Modal
+          title={editingId === null ? 'Thêm ứng dụng' : 'Cấu hình ứng dụng'}
+          open={isModalOpen}
+          onCancel={closeModal}
+          footer={null}
+          width={680}
+          destroyOnClose
+        >
+          <Form
+            form={appForm}
+            initialValues={emptyForm}
+            layout="vertical"
+            onFinish={(values) => void submitApp(values)}
+            requiredMark={false}
+            style={{ marginTop: 16 }}
+          >
+            <Form.Item label="Tên ứng dụng" name="name" rules={[{ required: true, message: 'Vui lòng nhập tên ứng dụng' }]}>
+              <Input size="large" />
+            </Form.Item>
+
+            <Row gutter={16} align="bottom">
+              <Col flex="1">
+                <Form.Item label="Đường dẫn URL" name="url" rules={[{ required: true, message: 'Vui lòng nhập URL' }, { type: 'url', message: 'URL không hợp lệ' }]}>
+                  <Input size="large" placeholder="https://..." />
                 </Form.Item>
-
-                <Row gutter={12}>
-                  <Col sm={24} xs={24}>
-                    <Form.Item label="SortOrder" name="sortOrder">
-                      <InputNumber className="full-width" min={0} />
-                    </Form.Item>
-                  </Col>
-                </Row>
-
-                <Form.Item label="Description" name="description">
-                  <Input.TextArea rows={4} />
+              </Col>
+              <Col flex="120px">
+                <Form.Item name="openInNewTab" valuePropName="checked" label="Mở tab mới" style={{ display: 'flex', flexDirection: 'column' }}>
+                  <Switch size="small" />
                 </Form.Item>
-                <Form.Item label="LogoPath" name="logoPath">
-                  <Input placeholder="/uploads/logo.png" />
-                </Form.Item>
+              </Col>
+            </Row>
 
-                <div className="upload-line">
-                  <Avatar className="logo-preview" shape="square" size={72} src={previewUrl || undefined}>
-                    {initials(watchedName || 'STI')}
-                  </Avatar>
-                  <Upload {...uploadProps}>
-                    <Button icon={<UploadOutlined />}>Upload logo</Button>
-                  </Upload>
-                </div>
+            <Form.Item label="Mô tả ứng dụng" name="description">
+              <Input.TextArea rows={3} placeholder="Mô tả ngắn gọn về phần mềm..." />
+            </Form.Item>
 
-                <Flex className="switch-line" gap={24} wrap>
-                  <Form.Item label="IsEnabled" name="isEnabled" valuePropName="checked">
-                    <Switch checkedChildren={<EyeOutlined />} unCheckedChildren={<EyeInvisibleOutlined />} />
-                  </Form.Item>
-                  <Form.Item label="OpenInNewTab" name="openInNewTab" valuePropName="checked">
-                    <Switch />
-                  </Form.Item>
-                </Flex>
+            <Form.Item label="Đường dẫn Logo (Tùy chọn)" name="logoPath">
+              <Input size="large" placeholder="/uploads/logo.png" />
+            </Form.Item>
 
-                <Button block htmlType="submit" icon={<SaveOutlined />} loading={saving} size="large" type="primary">
-                  {editingId === null ? 'Thêm app' : 'Lưu thay đổi'}
+            <div className="upload-line" style={{ border: '1px dashed #d9d9d9', padding: '16px', borderRadius: '8px', marginBottom: 24 }}>
+              <Avatar className="logo-preview" shape="square" size={64} src={previewUrl || undefined} style={{ marginRight: 8 }}>
+                {initials(watchedName || 'STI')}
+              </Avatar>
+              <Upload {...uploadProps}>
+                <Button icon={<UploadOutlined />} size="large">Tải lên Logo mới</Button>
+              </Upload>
+            </div>
+
+            <Form.Item style={{ marginBottom: 0, textAlign: 'right' }}>
+              <Space size="middle">
+                <Button size="large" onClick={closeModal}>
+                  Hủy
                 </Button>
-              </Form>
-            </Card>
-          </Col>
-
-          <Col lg={15} md={24} xs={24}>
-            <Card className="admin-table-card" title="Danh sách app">
-              <Table
-                columns={[
-                  {
-                    title: 'App',
-                    dataIndex: 'name',
-                    render: (_, app) => (
-                      <Space>
-                        <AppLogo app={app} compact />
-                        <div className="table-app-text">
-                          <Typography.Text strong>{app.name}</Typography.Text>
-                          <Typography.Text type="secondary">{app.slug}</Typography.Text>
-                        </div>
-                      </Space>
-                    ),
-                  },
-                  { title: 'Sort', dataIndex: 'sortOrder', width: 80 },
-                  {
-                    title: 'Status',
-                    dataIndex: 'isEnabled',
-                    render: (_, app) => (
-                      <Switch
-                        checked={app.isEnabled}
-                        checkedChildren="On"
-                        onChange={() => void toggleApp(app)}
-                        unCheckedChildren="Off"
-                      />
-                    ),
-                  },
-                  {
-                    title: 'Actions',
-                    key: 'actions',
-                    width: 116,
-                    render: (_, app) => (
-                      <Space>
-                        <Button icon={<EditOutlined />} onClick={() => editApp(app)} />
-                        <Button danger icon={<DeleteOutlined />} onClick={() => deleteApp(app)} />
-                      </Space>
-                    ),
-                  },
-                ]}
-                dataSource={apps}
-                loading={loading}
-                pagination={{ pageSize: 8, hideOnSinglePage: true }}
-                rowKey="id"
-                scroll={{ x: 760 }}
-              />
-            </Card>
-          </Col>
-        </Row>
+                <Button type="primary" htmlType="submit" icon={<SaveOutlined />} loading={saving} size="large">
+                  {editingId === null ? 'Thêm ứng dụng' : 'Lưu thay đổi'}
+                </Button>
+              </Space>
+            </Form.Item>
+          </Form>
+        </Modal>
       </Layout.Content>
     </Layout>
   )
@@ -744,7 +760,7 @@ function AppLogo({
   const logoUrl = buildAssetUrl(app.logoPath)
 
   return (
-    <Avatar className="app-avatar" shape="square" size={compact ? 42 : 64} src={logoUrl || undefined}>
+    <Avatar className="app-avatar" shape="square" size={compact ? 42 : 48} src={logoUrl || undefined}>
       {initials(app.name)}
     </Avatar>
   )
@@ -776,11 +792,12 @@ function slugify(value: string) {
 }
 
 function normalizePayload(payload: AdminApplicationFormValues): AdminApplicationPayload {
+  const name = payload.name.trim()
   return {
     ...payload,
     category: defaultCategory,
-    name: payload.name.trim(),
-    slug: slugify(payload.slug),
+    name,
+    slug: slugify(name),
     url: payload.url.trim(),
     description: payload.description?.trim() || null,
     logoPath: payload.logoPath?.trim() || null,

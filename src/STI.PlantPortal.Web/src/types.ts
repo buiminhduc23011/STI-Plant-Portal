@@ -4,6 +4,7 @@ export type PublicApplication = {
   id: number
   name: string
   slug: string
+  url: string
   description: string | null
   logoPath: string | null
   category: Exclude<Category, 'All'>
@@ -12,7 +13,6 @@ export type PublicApplication = {
 }
 
 export type AdminApplication = PublicApplication & {
-  url: string
   isEnabled: boolean
   createdAt: string
   updatedAt: string

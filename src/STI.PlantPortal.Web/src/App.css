@@ -1,15 +1,17 @@
 :root {
-  --primary: #1677ff;
-  --primary-700: #0b4ec4;
-  --primary-soft: #e8f1ff;
-  --accent: #ef3340;
+  --primary: #095EE7;
+  --primary-bg: #002766;
+  --primary-700: #0958d9;
+  --primary-soft: #e6f4ff;
+  --accent: #ff4d4f;
   --surface: #ffffff;
-  --page-bg: #f4f8fc;
-  --text: #142033;
-  --muted: #64748b;
-  --line: #dce7f3;
-  --shadow-sm: 0 10px 24px rgba(20, 32, 51, 0.08);
-  --shadow-md: 0 20px 48px rgba(20, 32, 51, 0.12);
+  --page-bg: #f0f2f5;
+  --text: rgba(0, 0, 0, 0.88);
+  --muted: rgba(0, 0, 0, 0.45);
+  --line: #d9d9d9;
+  --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.03), 0 1px 6px -1px rgba(0, 0, 0, 0.02), 0 2px 4px 0 rgba(0, 0, 0, 0.02);
+  --shadow-md: 0 4px 10px 0 rgba(0, 0, 0, 0.05);
+  --shadow-lg: 0 6px 16px 0 rgba(0, 0, 0, 0.08), 0 3px 6px -4px rgba(0, 0, 0, 0.12), 0 9px 28px 8px rgba(0, 0, 0, 0.05);
 }
 
 * {
@@ -28,33 +30,42 @@ body {
   background: var(--page-bg);
   font-synthesis-weight: none;
   text-rendering: geometricPrecision;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
 }
 
 .portal-layout,
 .admin-layout-shell,
 .login-layout {
   min-height: 100vh;
-  background: #f3f7fb;
+  background: var(--page-bg);
+}
+
+.portal-layout {
+  display: flex;
+  flex-direction: column;
+}
+
+.portal-layout .page-container {
+  flex: 1 0 auto;
 }
 
 .page-container {
-  width: min(1500px, calc(100% - 48px));
+  width: min(1500px, calc(100% - 64px));
   margin: 0 auto;
-  padding: 28px 0 64px;
+  padding: 32px 0 24px;
 }
 
 .portal-nav,
 .admin-topbar {
-  margin-bottom: 24px;
+  margin-bottom: 32px;
 }
 
 .portal-nav {
-  padding: 10px 12px;
-  background: rgba(255, 255, 255, 0.72);
-  border: 1px solid rgba(220, 231, 243, 0.9);
-  border-radius: 8px;
-  box-shadow: var(--shadow-sm);
-  backdrop-filter: blur(16px);
+  padding: 12px 4px;
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  backdrop-filter: none;
 }
 
 .nav-brand,
@@ -65,7 +76,7 @@ body {
   min-width: 0;
 }
 
-.brand-heading > div {
+.brand-heading>div {
   display: grid;
   min-width: 0;
 }
@@ -77,107 +88,147 @@ body {
 }
 
 .brand-logo {
-  width: 132px;
+  width: 120px;
   height: auto;
-}
-
-.admin-button.ant-btn {
-  height: 44px;
-  padding-inline: 18px;
-  border-color: rgba(20, 32, 51, 0.08);
-  box-shadow: 0 8px 18px rgba(20, 32, 51, 0.08);
+  transition: transform 0.3s ease;
 }
 
 .portal-hero {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(360px, 520px);
-  gap: 28px;
-  align-items: stretch;
-  min-height: 280px;
-  margin-bottom: 30px;
-  padding: 36px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 36px;
+  min-height: 200px;
+  margin-bottom: 40px;
+  padding: 40px 48px;
+  position: relative;
   overflow: hidden;
-  background: #123f7d;
-  border: 1px solid rgba(18, 63, 125, 0.18);
+  background: var(--primary-bg);
   border-radius: 8px;
-  box-shadow: var(--shadow-md);
+  box-shadow: 0 8px 24px rgba(0, 39, 102, 0.15);
+}
+
+.hero-status-widget {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  justify-content: center;
+  color: #ffffff;
+  z-index: 1;
+  text-align: right;
+}
+
+.status-clock {
+  font-size: 36px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  line-height: 1.1;
+  margin-bottom: 2px;
+  color: #ffffff;
+}
+
+.status-date {
+  font-size: 13px;
+  color: rgba(255, 255, 255, 0.75);
+  font-weight: 500;
+  margin-bottom: 0;
 }
 
 .hero-copy {
   display: flex;
   flex-direction: column;
   justify-content: center;
+  z-index: 1;
 }
 
 .eyebrow {
   display: inline-flex;
-  width: max-content;
-  color: #b9dbff;
-  font-size: 12px;
-  font-weight: 900;
-  letter-spacing: 0;
+  max-width: 100%;
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.15em;
   text-transform: uppercase;
+  background: rgba(255, 255, 255, 0.12);
+  padding: 4px 10px;
+  border-radius: 4px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  margin-bottom: 12px;
 }
 
-.page-title.ant-typography,
-.admin-title.ant-typography {
-  margin: 8px 0 10px !important;
-  color: #fff;
-  font-size: 64px;
-  line-height: 0.98;
-  letter-spacing: 0;
+.page-title.ant-typography {
+  margin: 0 0 16px !important;
+  color: #ffffff;
+  font-size: 48px;
+  font-weight: 800;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
 }
 
 .page-subtitle.ant-typography {
-  max-width: 720px;
+  max-width: 640px;
   margin: 0;
-  color: rgba(255, 255, 255, 0.78);
-  font-size: 18px;
+  color: rgba(255, 255, 255, 0.8);
+  font-size: 15px;
   line-height: 1.6;
 }
 
 .hero-actions {
-  display: grid;
-  align-content: end;
-  gap: 18px;
-  padding: 22px;
-  background: rgba(255, 255, 255, 0.14);
-  border: 1px solid rgba(255, 255, 255, 0.28);
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  padding: 24px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.12);
   border-radius: 8px;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.24);
-  backdrop-filter: blur(18px);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1), 0 4px 12px rgba(0, 0, 0, 0.05);
+  backdrop-filter: blur(16px);
+  z-index: 1;
 }
 
 .hero-stat {
-  display: grid;
-  gap: 2px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  border-right: 1px solid rgba(255, 255, 255, 0.15);
+  padding-right: 24px;
 }
 
 .hero-stat span {
-  color: #fff;
-  font-size: 56px;
-  font-weight: 900;
+  color: #ffffff;
+  font-size: 44px;
+  font-weight: 700;
   line-height: 1;
 }
 
 .hero-stat small {
-  color: rgba(255, 255, 255, 0.74);
-  font-size: 14px;
-  font-weight: 700;
+  color: rgba(241, 245, 249, 0.8);
+  font-size: 13px;
+  font-weight: 600;
+  margin-top: 6px;
+  white-space: nowrap;
 }
 
 .search-input.ant-input-affix-wrapper {
+  flex: 1;
   width: 100%;
   min-height: 48px;
   padding-inline: 16px;
-  background: rgba(255, 255, 255, 0.96);
-  border: 0;
-  border-radius: 8px;
-  box-shadow: 0 16px 36px rgba(5, 24, 61, 0.18);
+  background: rgba(255, 255, 255, 0.98);
+  border: 1px solid rgba(255, 255, 255, 0.9);
+  border-radius: 10px;
+  box-shadow: 0 10px 20px rgba(0, 0, 0, 0.06);
+  transition: all 0.3s ease;
+}
+
+.search-input.ant-input-affix-wrapper-focused,
+.search-input.ant-input-affix-wrapper:hover {
+  border-color: #38bdf8;
+  box-shadow: 0 0 0 4px rgba(56, 189, 248, 0.25), 0 10px 20px rgba(0, 0, 0, 0.06);
 }
 
 .section-heading {
-  margin: 6px 0 18px;
+  margin: 12px 0 24px;
 }
 
 .section-heading .ant-typography {
@@ -186,7 +237,8 @@ body {
 
 .section-heading h2.ant-typography {
   color: var(--text);
-  font-size: 24px;
+  font-size: 26px;
+  font-weight: 700;
   line-height: 1.2;
 }
 
@@ -200,7 +252,7 @@ body {
 .password-card.ant-card,
 .login-card.ant-card,
 .state-card.ant-card {
-  border: 1px solid rgba(220, 231, 243, 0.95);
+  border: 1px solid #e2e8f0;
   border-radius: 8px;
   box-shadow: var(--shadow-sm);
 }
@@ -209,25 +261,23 @@ body {
   height: 100%;
   overflow: hidden;
   background: var(--surface);
-  transition:
-    transform 180ms ease,
-    box-shadow 180ms ease,
-    border-color 180ms ease;
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 .portal-app-card.ant-card:hover {
   transform: translateY(-4px);
-  border-color: rgba(22, 119, 255, 0.36);
-  box-shadow: 0 24px 56px rgba(20, 32, 51, 0.16);
+  border-color: var(--primary);
+  box-shadow: var(--shadow-lg);
 }
 
 .portal-app-card .ant-card-body {
   position: relative;
-  display: grid;
-  grid-template-rows: 1fr auto;
-  gap: 20px;
-  min-height: 300px;
-  padding: 28px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 220px;
+  padding: 20px;
 }
 
 .app-card-accent {
@@ -238,41 +288,55 @@ body {
 }
 
 .app-card-main {
-  display: grid;
-  gap: 20px;
-  align-content: start;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
 }
 
 .app-title.ant-typography {
-  margin: 0 0 10px;
-  color: #0f172a;
-  font-size: 23px;
-  line-height: 1.2;
+  margin: 0 0 8px;
+  color: var(--text);
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.3;
 }
 
 .app-description.ant-typography {
-  min-height: 54px;
+  min-height: 48px;
   margin: 0;
   color: var(--muted);
-  font-size: 16px;
-  line-height: 1.58;
+  font-size: 14px;
+  line-height: 1.55;
 }
 
 .app-avatar.ant-avatar,
 .logo-preview.ant-avatar {
   color: var(--primary);
-  background: #e8f1ff;
-  border: 1px solid rgba(22, 119, 255, 0.1);
+  background: var(--primary-soft);
+  border: 1px solid rgba(22, 119, 255, 0.15);
   border-radius: 8px;
-  font-weight: 900;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7);
+  font-weight: 800;
+  font-size: 18px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.8);
+}
+
+.app-avatar.ant-avatar img,
+.logo-preview.ant-avatar img {
+  object-fit: contain !important;
+  background: #ffffff;
+  padding: 4px;
+}
+
+.portal-app-card:hover .app-avatar.ant-avatar {
+  transform: scale(1.03);
 }
 
 .launch-button.ant-btn {
-  height: 46px;
-  border-radius: 8px;
-  font-weight: 800;
-  box-shadow: 0 12px 24px rgba(22, 119, 255, 0.22);
+  height: 40px;
+  border-radius: 6px;
+  font-weight: 600;
+  font-size: 14px;
+  box-shadow: 0 2px 0 rgba(0, 0, 0, 0.045);
 }
 
 .state-card {
@@ -395,6 +459,7 @@ body {
 }
 
 @media (max-width: 760px) {
+
   .page-container,
   .admin-layout-shell .page-container {
     width: min(100% - 24px, 1500px);
@@ -447,4 +512,12 @@ body {
   .password-card .ant-form-inline {
     display: grid;
   }
+}
+
+.portal-footer {
+  text-align: center;
+  padding: 10px 0;
+  background: transparent;
+  border-top: 1px solid rgba(0, 0, 0, 0.05);
+  flex-shrink: 0;
 }

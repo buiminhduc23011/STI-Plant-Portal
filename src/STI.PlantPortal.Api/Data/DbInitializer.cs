@@ -13,16 +13,21 @@ public static class DbInitializer
 
         await db.Database.EnsureCreatedAsync();
 
-        if (!await db.Users.AnyAsync())
+        var adminUser = await db.Users.FirstOrDefaultAsync(u => u.Username == "admin");
+        if (adminUser is null)
         {
             db.Users.Add(new User
             {
                 Username = "admin",
-                PasswordHash = passwordHashService.Hash("admin123"),
+                PasswordHash = passwordHashService.Hash("09052016"),
                 Role = UserRoles.Admin,
                 IsActive = true,
                 MustChangePassword = true
             });
+        }
+        else if (adminUser.PasswordHash == passwordHashService.Hash("admin123"))
+        {
+            adminUser.PasswordHash = passwordHashService.Hash("09052016");
         }
 
         if (!await db.Applications.AnyAsync())

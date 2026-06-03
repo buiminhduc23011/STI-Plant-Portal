@@ -6,7 +6,8 @@ import type {
 } from '../types'
 
 export const API_BASE_URL =
-  import.meta.env.VITE_API_BASE_URL?.replace(/\/$/, '') ?? 'http://localhost:5280'
+  import.meta.env.VITE_API_BASE_URL?.replace(/\/$/, '') ??
+  (import.meta.env.DEV ? 'http://localhost:5280' : window.location.origin)
 
 export class ApiError extends Error {
   status: number
@@ -125,6 +126,13 @@ export const api = {
     request<{ message: string }>(`/api/admin/apps/${id}`, {
       method: 'DELETE',
       token,
+    }),
+
+  reorderApps: (token: string, ids: number[]) =>
+    request<{ message: string }>('/api/admin/apps/reorder', {
+      method: 'POST',
+      token,
+      body: JSON.stringify(ids),
     }),
 
   uploadLogo: (token: string, id: number, file: File) => {

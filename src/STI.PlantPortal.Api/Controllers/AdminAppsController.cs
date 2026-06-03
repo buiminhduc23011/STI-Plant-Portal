@@ -118,6 +118,28 @@ public sealed partial class AdminAppsController(
         return Ok(new ApiMessage("Application deleted."));
     }
 
+    [HttpPost("reorder")]
+    public async Task<ActionResult> ReorderApps([FromBody] IReadOnlyList<int> ids)
+    {
+        if (ids is null || ids.Count == 0)
+        {
+            return BadRequest(new ApiMessage("List of IDs cannot be empty."));
+        }
+
+        var apps = await db.Applications.ToListAsync();
+        for (int i = 0; i < ids.Count; i++)
+        {
+            var app = apps.FirstOrDefault(a => a.Id == ids[i]);
+            if (app is not null)
+            {
+                app.SortOrder = (i + 1) * 10;
+            }
+        }
+
+        await db.SaveChangesAsync();
+        return Ok(new ApiMessage("Reordered successfully."));
+    }
+
     [HttpPost("{id:int}/upload-logo")]
     [Consumes("multipart/form-data")]
     [RequestSizeLimit(MaxLogoBytes)]
