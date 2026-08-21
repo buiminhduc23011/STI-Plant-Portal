@@ -34,20 +34,20 @@ deploy/
 Chạy từ **thư mục gốc** của repository:
 
 ```powershell
-# Build mặc định (Framework-dependent, cần cài .NET Runtime trên máy đích)
+# Build mặc định (Tự động tạo thư mục STI-Plant-Portal-v1.0.2/ và file zip tương ứng)
 .\deploy\build.ps1
 
 # Build tự vận hành (Self-contained, đã tích hợp sẵn runtime, không cần cài .NET trên máy đích)
 .\deploy\build.ps1 -SelfContained -Runtime win-x64
 
-# Chỉ định thư mục output tùy chọn
-.\deploy\build.ps1 -OutputDir "C:\Release\STI-Plant-Portal-v1.0"
+# Chỉ định thư mục output tùy chọn hoặc không nén zip
+.\deploy\build.ps1 -OutputDir "C:\Release\STI-Plant-Portal-v1.0.2" -NoZip
 ```
 
-Sau khi build hoàn tất, thư mục `dist-sti-plant-portal/` sẽ được tạo ra với cấu trúc:
+Sau khi build hoàn tất, thư mục `STI-Plant-Portal-v1.0.2/` (và file `STI-Plant-Portal-v1.0.2.zip`) sẽ được tạo ra với cấu trúc:
 
 ```
-dist-sti-plant-portal/
+STI-Plant-Portal-v1.0.2/
 ├── server/                     # Backend đã được publish
 │   ├── STI.PlantPortal.Api.exe
 │   ├── appsettings.json
@@ -65,10 +65,10 @@ dist-sti-plant-portal/
 
 ## Bước 2 – Triển khai trên máy đích
 
-Sao chép toàn bộ thư mục `dist-sti-plant-portal/` lên máy chủ đích. Mở **PowerShell với quyền Administrator**:
+Giải nén file zip hoặc sao chép thư mục `STI-Plant-Portal-v1.0.2/` lên máy chủ đích. Mở **PowerShell với quyền Administrator**:
 
 ```powershell
-cd C:\path\to\dist-sti-plant-portal
+cd C:\path\to\STI-Plant-Portal-v1.0.2
 
 # Chạy trình hướng dẫn cài đặt và thiết lập Windows Service
 powershell -ExecutionPolicy Bypass -File deploy.ps1
