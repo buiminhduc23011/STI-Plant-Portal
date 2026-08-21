@@ -2,6 +2,7 @@ import type {
   AdminApplication,
   AdminApplicationPayload,
   AdminSession,
+  PortalInfo,
   PublicApplication,
 } from '../types'
 
@@ -89,6 +90,8 @@ export function buildAssetUrl(path: string | null | undefined): string | null {
 }
 
 export const api = {
+  getPortalInfo: () => request<PortalInfo>('/api/portal-info'),
+
   getApps: () => request<PublicApplication[]>('/api/apps'),
 
   login: (username: string, password: string) =>

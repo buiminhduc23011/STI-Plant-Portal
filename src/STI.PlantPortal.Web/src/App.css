@@ -521,3 +521,68 @@ body {
   border-top: 1px solid rgba(0, 0, 0, 0.05);
   flex-shrink: 0;
 }
+
+/* ==========================================================================
+   Table Drag & Drop and Reorder Styles
+   ========================================================================== */
+.table-draggable-row {
+  cursor: grab;
+  transition: background 0.15s ease, opacity 0.15s ease;
+}
+
+.table-draggable-row.is-dragging {
+  opacity: 0.45;
+  background: #e6f4ff !important;
+  cursor: grabbing !important;
+}
+
+.table-draggable-row.drop-above > td {
+  border-top: 3px solid #095EE7 !important;
+}
+
+.table-draggable-row.drop-below > td {
+  border-bottom: 3px solid #095EE7 !important;
+}
+
+.cross-page-dropzone {
+  background: #f0f7ff;
+  border: 2px dashed #91caff;
+  border-radius: 8px;
+  padding: 10px 16px;
+  margin: 8px 0;
+  text-align: center;
+  color: #095EE7;
+  font-weight: 600;
+  font-size: 13px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  transition: all 0.2s ease;
+  cursor: pointer;
+  user-select: none;
+}
+
+.cross-page-dropzone.active {
+  background: #e6f4ff;
+  border-color: #095EE7;
+  transform: scale(1.01);
+  box-shadow: 0 2px 8px rgba(9, 94, 231, 0.2);
+}
+
+.order-control-cell {
+  display: inline-flex;
+  align-items: center;
+}
+
+.drag-handle {
+  padding: 3px 5px;
+  border-radius: 4px;
+  display: flex;
+  align-items: center;
+  transition: background 0.2s ease;
+}
+
+.drag-handle:hover {
+  background: rgba(0, 0, 0, 0.06);
+}

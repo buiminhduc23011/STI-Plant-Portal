@@ -20,14 +20,18 @@ import {
   Upload,
   Modal,
   Tag,
+  Tooltip,
 } from 'antd'
 import type { UploadFile, UploadProps } from 'antd'
 import {
   AppstoreOutlined,
+  ArrowDownOutlined,
   ArrowLeftOutlined,
+  ArrowUpOutlined,
   DeleteOutlined,
   EditOutlined,
   ExportOutlined,
+  HolderOutlined,
   LockOutlined,
   LogoutOutlined,
   PlusOutlined,
@@ -42,12 +46,23 @@ import type {
   AdminApplication,
   AdminApplicationPayload,
   AdminSession,
+  PortalInfo,
   PublicApplication,
 } from './types'
 
 const sessionKey = 'sti-plant-portal-admin'
 const defaultCategory = 'Other'
 const appLogoSrc = '/Logo.png'
+
+export const defaultPortalInfo: PortalInfo = {
+  version: 'v1.0.2',
+  releaseDate: '02/06/2026',
+  designer: 'STI.Automation',
+  designerUrl: 'https://stivietnam.com/',
+  companyName: 'CÔNG TY TNHH DV&TM GIẢI PHÁP KỸ THUẬT CÔNG NGHIỆP VIỆT NAM',
+  title: 'Truy cập ứng dụng nhà máy',
+  subtitle: 'Mở nhanh các phần mềm sản xuất, giám sát và báo cáo vận hành.',
+}
 
 type AdminApplicationFormValues = Omit<AdminApplicationPayload, 'category'>
 
@@ -81,7 +96,16 @@ function App() {
 function Shell() {
   const [route, setRoute] = useState(() => window.location.pathname)
   const [session, setSession] = useState<AdminSession | null>(() => readSession())
+  const [portalInfo, setPortalInfo] = useState<PortalInfo>(defaultPortalInfo)
   const { message, modal } = AntApp.useApp()
+
+  useEffect(() => {
+    api.getPortalInfo()
+      .then(setPortalInfo)
+      .catch(() => {
+        // Use defaultPortalInfo if offline
+      })
+  }, [])
 
   useEffect(() => {
     const onPopState = () => setRoute(window.location.pathname)
@@ -113,7 +137,7 @@ function Shell() {
   const isAdminRoute = route === '/config' || route.startsWith('/config/')
 
   if (isAdminRoute && !session) {
-    return <LoginPage navigate={navigate} notify={notify} saveSession={saveSession} />
+    return <LoginPage navigate={navigate} notify={notify} portalInfo={portalInfo} saveSession={saveSession} />
   }
 
   if (isAdminRoute && session) {
@@ -122,19 +146,22 @@ function Shell() {
         modal={modal}
         navigate={navigate}
         notify={notify}
+        portalInfo={portalInfo}
         saveSession={saveSession}
         session={session}
       />
     )
   }
 
-  return <PortalPage notify={notify} />
+  return <PortalPage notify={notify} portalInfo={portalInfo} />
 }
 
 function PortalPage({
   notify,
+  portalInfo,
 }: {
   notify: (message: string, tone?: 'success' | 'error' | 'info') => void
+  portalInfo: PortalInfo
 }) {
   const [apps, setApps] = useState<PublicApplication[]>([])
   const [loading, setLoading] = useState(true)
@@ -195,20 +222,20 @@ function PortalPage({
         <section className="portal-hero">
           <div className="hero-copy">
             <div style={{ color: '#ffffff', fontSize: '15px', fontWeight: 700, letterSpacing: '0.03em', textTransform: 'uppercase', position: 'relative', top: '-18px', marginBottom: '4px' }}>
-              CÔNG TY TNHH DV&TM GIẢI PHÁP KỸ THUẬT CÔNG NGHIỆP VIỆT NAM
+              {portalInfo.companyName}
             </div>
             <Flex align="center" gap={20} style={{ marginBottom: 12 }} wrap>
-              <a href="https://stivietnam.com/" target="_blank" rel="noopener noreferrer" style={{ display: 'flex', alignItems: 'center' }}>
+              <a href={portalInfo.designerUrl} target="_blank" rel="noopener noreferrer" style={{ display: 'flex', alignItems: 'center' }}>
                 <div style={{ background: '#ffffff', padding: '10px 20px', borderRadius: '10px', display: 'flex', alignItems: 'center', boxShadow: '0 4px 16px rgba(0, 0, 0, 0.25)', cursor: 'pointer', transition: 'all 0.3s ease' }} className="hero-logo-btn">
                   <img alt="STI" src={appLogoSrc} style={{ height: '42px', width: 'auto', display: 'block' }} />
                 </div>
               </a>
               <Typography.Title className="page-title" level={1} style={{ margin: 0, color: '#ffffff', fontWeight: 700, fontSize: '36px', lineHeight: 1.25 }}>
-                Truy cập ứng dụng nhà máy
+                {portalInfo.title}
               </Typography.Title>
             </Flex>
             <Typography.Paragraph className="page-subtitle">
-              Mở nhanh các phần mềm sản xuất, giám sát và báo cáo vận hành.
+              {portalInfo.subtitle}
             </Typography.Paragraph>
           </div>
 
@@ -294,7 +321,7 @@ function PortalPage({
       </Layout.Content>
       <Layout.Footer className="portal-footer">
         <Typography.Text type="secondary" style={{ fontSize: '12px' }}>
-          Design by <a href="https://stivietnam.com/" target="_blank" rel="noopener noreferrer" style={{ color: 'inherit', fontWeight: 'bold', textDecoration: 'underline' }}>STI.Automation</a> | Release Date: 02/06/2026
+          Design by <a href={portalInfo.designerUrl} target="_blank" rel="noopener noreferrer" style={{ color: 'inherit', fontWeight: 'bold', textDecoration: 'none' }}>{portalInfo.designer}</a> | Version {portalInfo.version} | Release Date: {portalInfo.releaseDate}
         </Typography.Text>
       </Layout.Footer>
     </Layout>
@@ -304,10 +331,12 @@ function PortalPage({
 function LoginPage({
   navigate,
   notify,
+  portalInfo,
   saveSession,
 }: {
   navigate: (path: string) => void
   notify: (message: string, tone?: 'success' | 'error' | 'info') => void
+  portalInfo: PortalInfo
   saveSession: (session: AdminSession | null) => void
 }) {
   const [loading, setLoading] = useState(false)
@@ -353,6 +382,11 @@ function LoginPage({
             Đăng nhập
           </Button>
         </Form>
+        <div style={{ textAlign: 'center', marginTop: 20 }}>
+          <Typography.Text type="secondary" style={{ fontSize: '12px' }}>
+            Design by <a href={portalInfo.designerUrl} target="_blank" rel="noopener noreferrer" style={{ color: 'inherit', fontWeight: 'bold', textDecoration: 'none' }}>{portalInfo.designer}</a> | Version {portalInfo.version}
+          </Typography.Text>
+        </div>
       </Card>
     </Layout>
   )
@@ -362,12 +396,14 @@ function AdminAppsPage({
   modal,
   navigate,
   notify,
+  portalInfo,
   saveSession,
   session,
 }: {
   modal: ReturnType<typeof AntApp.useApp>['modal']
   navigate: (path: string) => void
   notify: (message: string, tone?: 'success' | 'error' | 'info') => void
+  portalInfo: PortalInfo
   saveSession: (session: AdminSession | null) => void
   session: AdminSession
 }) {
@@ -376,6 +412,12 @@ function AdminAppsPage({
   const [editingId, setEditingId] = useState<number | null>(null)
   const [isModalOpen, setIsModalOpen] = useState(false)
   const [draggedRow, setDraggedRow] = useState<AdminApplication | null>(null)
+  const [dragOverRowId, setDragOverRowId] = useState<number | null>(null)
+  const [dragOverPosition, setDragOverPosition] = useState<'above' | 'below' | null>(null)
+  const [dragOverDropZone, setDragOverDropZone] = useState<'prev' | 'next' | null>(null)
+  const pageFlipTimer = useRef<number | null>(null)
+  const [currentPage, setCurrentPage] = useState(1)
+  const [pageSize, setPageSize] = useState(20)
   const [logoFile, setLogoFile] = useState<File | null>(null)
   const [logoPreviewUrl, setLogoPreviewUrl] = useState<string | null>(null)
   const logoPreviewObjectUrl = useRef<string | null>(null)
@@ -422,6 +464,55 @@ function AdminAppsPage({
     },
     [],
   )
+
+  useEffect(() => {
+    const maxPage = Math.ceil(apps.length / pageSize) || 1
+    if (currentPage > maxPage) {
+      setCurrentPage(maxPage)
+    }
+  }, [apps.length, currentPage, pageSize])
+
+  const clearPageFlipTimer = () => {
+    if (pageFlipTimer.current) {
+      window.clearTimeout(pageFlipTimer.current)
+      pageFlipTimer.current = null
+    }
+  }
+
+  const updateAppsOrder = async (nextApps: AdminApplication[]) => {
+    setApps(nextApps)
+    try {
+      await api.reorderApps(session.token, nextApps.map((a) => a.id))
+      notify('Đã cập nhật thứ tự hiển thị.', 'success')
+    } catch (err) {
+      handleApiError(err, 'Không thể cập nhật thứ tự.')
+    }
+  }
+
+  const moveApp = (appId: number, direction: 'up' | 'down') => {
+    const currentIndex = apps.findIndex((item) => item.id === appId)
+    if (currentIndex === -1) return
+
+    let targetIndex = currentIndex
+    if (direction === 'up' && currentIndex > 0) {
+      targetIndex = currentIndex - 1
+    } else if (direction === 'down' && currentIndex < apps.length - 1) {
+      targetIndex = currentIndex + 1
+    }
+
+    if (targetIndex === currentIndex) return
+
+    const nextApps = [...apps]
+    const [item] = nextApps.splice(currentIndex, 1)
+    nextApps.splice(targetIndex, 0, item)
+
+    const newPage = Math.floor(targetIndex / pageSize) + 1
+    if (newPage !== currentPage) {
+      setCurrentPage(newPage)
+    }
+
+    void updateAppsOrder(nextApps)
+  }
 
   const setSelectedLogoFile = (file: File | null) => {
     if (logoPreviewObjectUrl.current) {
@@ -537,8 +628,6 @@ function AdminAppsPage({
     navigate('/config/login')
   }
 
-
-
   const watchedName = Form.useWatch('name', appForm) ?? ''
   const watchedLogoPath = Form.useWatch('logoPath', appForm) ?? ''
   const previewUrl = logoPreviewUrl ?? buildAssetUrl(watchedLogoPath)
@@ -562,6 +651,8 @@ function AdminAppsPage({
       return true
     },
   }
+
+  const totalPages = Math.ceil(apps.length / pageSize) || 1
 
   return (
     <Layout className="admin-layout-shell">
@@ -594,8 +685,93 @@ function AdminAppsPage({
             </Button>
           }
         >
+          {draggedRow && currentPage > 1 && (
+            <div
+              className={`cross-page-dropzone ${dragOverDropZone === 'prev' ? 'active' : ''}`}
+              onDragOver={(e) => {
+                e.preventDefault()
+                setDragOverDropZone('prev')
+                if (!pageFlipTimer.current) {
+                  pageFlipTimer.current = window.setTimeout(() => {
+                    setCurrentPage((p) => Math.max(1, p - 1))
+                    pageFlipTimer.current = null
+                  }, 500)
+                }
+              }}
+              onDragLeave={() => {
+                setDragOverDropZone(null)
+                clearPageFlipTimer()
+              }}
+              onDrop={(e) => {
+                e.preventDefault()
+                clearPageFlipTimer()
+                setDragOverDropZone(null)
+                if (!draggedRow) return
+                const oldIndex = apps.findIndex((a) => a.id === draggedRow.id)
+                if (oldIndex === -1) return
+                const nextApps = [...apps]
+                const [moved] = nextApps.splice(oldIndex, 1)
+                const targetIndex = (currentPage - 2) * pageSize + (pageSize - 1)
+                const clampedIndex = Math.min(Math.max(0, targetIndex), nextApps.length)
+                nextApps.splice(clampedIndex, 0, moved)
+                setCurrentPage(currentPage - 1)
+                setDraggedRow(null)
+                void updateAppsOrder(nextApps)
+              }}
+            >
+              <ArrowUpOutlined /> Kéo vào đây để chuyển sang Trang {currentPage - 1}
+            </div>
+          )}
+
           <Table
             columns={[
+              {
+                title: 'Thứ tự',
+                key: 'order',
+                width: 140,
+                align: 'center',
+                render: (_, app) => {
+                  const globalIndex = apps.findIndex((item) => item.id === app.id)
+                  const isFirst = globalIndex === 0
+                  const isLast = globalIndex === apps.length - 1
+                  return (
+                    <Space size={4} className="order-control-cell">
+                      <Tooltip title="Kéo thả dòng để đổi thứ tự">
+                        <span className="drag-handle">
+                          <HolderOutlined style={{ color: '#8c8c8c', cursor: 'grab', fontSize: 16 }} />
+                        </span>
+                      </Tooltip>
+                      <Tag color="blue" style={{ minWidth: 28, textAlign: 'center', margin: 0, fontWeight: 600 }}>
+                        {globalIndex + 1}
+                      </Tag>
+                      <Tooltip title={isFirst ? undefined : 'Di chuyển lên'}>
+                        <Button
+                          size="small"
+                          type="text"
+                          icon={<ArrowUpOutlined />}
+                          disabled={isFirst}
+                          onClick={(e) => {
+                            e.stopPropagation()
+                            moveApp(app.id, 'up')
+                          }}
+                        />
+                      </Tooltip>
+                      <Tooltip title={isLast ? undefined : 'Di chuyển xuống'}>
+                        <Button
+                          size="small"
+                          type="text"
+                          icon={<ArrowDownOutlined />}
+                          disabled={isLast}
+                          onClick={(e) => {
+                            e.stopPropagation()
+                            moveApp(app.id, 'down')
+                          }}
+                        />
+                      </Tooltip>
+                    </Space>
+                  )
+                },
+              },
               {
                 title: 'App',
                 dataIndex: 'name',
@@ -604,6 +780,11 @@ function AdminAppsPage({
                     <AppLogo app={app} compact />
                     <div className="table-app-text">
                       <Typography.Text strong>{app.name}</Typography.Text>
+                      {app.description ? (
+                        <Typography.Text type="secondary" style={{ fontSize: '12px' }} ellipsis>
+                          {app.description}
+                        </Typography.Text>
+                      ) : null}
                     </div>
                   </Space>
                 ),
@@ -646,41 +827,127 @@ function AdminAppsPage({
             ]}
             dataSource={apps}
             loading={loading}
-            pagination={{ pageSize: 5, showTotal: (total) => `Tổng số ${total} ứng dụng` }}
+            pagination={{
+              current: currentPage,
+              pageSize: pageSize,
+              total: apps.length,
+              showSizeChanger: true,
+              pageSizeOptions: ['5', '10', '20', '50', '100'],
+              showTotal: (total, range) => `${range[0]}-${range[1]} / Tổng số ${total} ứng dụng`,
+              onChange: (page, size) => {
+                setCurrentPage(page)
+                setPageSize(size)
+              },
+            }}
             rowKey="id"
             scroll={{ x: 760 }}
-            onRow={(record) => ({
-              draggable: true,
-              style: { cursor: 'grab' },
-              onDragStart: (event) => {
-                event.dataTransfer.effectAllowed = 'move'
-                setDraggedRow(record)
-              },
-              onDragOver: (event) => {
-                event.preventDefault()
-              },
-              onDrop: async (event) => {
-                event.preventDefault()
-                if (!draggedRow || draggedRow.id === record.id) return
+            onRow={(record) => {
+              const isBeingDragged = draggedRow?.id === record.id
+              const isDragOver = dragOverRowId === record.id
 
-                const oldIndex = apps.findIndex((item) => item.id === draggedRow.id)
-                const newIndex = apps.findIndex((item) => item.id === record.id)
+              return {
+                draggable: true,
+                className: `table-draggable-row ${isBeingDragged ? 'is-dragging' : ''} ${
+                  isDragOver && dragOverPosition === 'above' ? 'drop-above' : ''
+                } ${isDragOver && dragOverPosition === 'below' ? 'drop-below' : ''}`,
+                onDragStart: (event) => {
+                  event.dataTransfer.effectAllowed = 'move'
+                  setDraggedRow(record)
+                },
+                onDragEnd: () => {
+                  setDraggedRow(null)
+                  setDragOverRowId(null)
+                  setDragOverPosition(null)
+                  setDragOverDropZone(null)
+                  clearPageFlipTimer()
+                },
+                onDragOver: (event) => {
+                  event.preventDefault()
+                  if (!draggedRow || draggedRow.id === record.id) return
 
-                const nextApps = [...apps]
-                nextApps.splice(oldIndex, 1)
-                nextApps.splice(newIndex, 0, draggedRow)
+                  const rowRect = (event.currentTarget as HTMLElement).getBoundingClientRect()
+                  const midY = rowRect.top + rowRect.height / 2
+                  const pos = event.clientY < midY ? 'above' : 'below'
+                  setDragOverRowId(record.id)
+                  setDragOverPosition(pos)
+                },
+                onDragLeave: () => {
+                  if (dragOverRowId === record.id) {
+                    setDragOverRowId(null)
+                    setDragOverPosition(null)
+                  }
+                },
+                onDrop: async (event) => {
+                  event.preventDefault()
+                  clearPageFlipTimer()
+                  setDragOverRowId(null)
+                  setDragOverPosition(null)
+                  setDragOverDropZone(null)
 
-                setApps(nextApps)
+                  if (!draggedRow || draggedRow.id === record.id) {
+                    setDraggedRow(null)
+                    return
+                  }
 
-                try {
-                  await api.reorderApps(session.token, nextApps.map((a) => a.id))
-                  notify('Đã cập nhật thứ tự hiển thị.', 'success')
-                } catch (err) {
-                  handleApiError(err, 'Không thể cập nhật thứ tự.')
-                }
+                  const oldIndex = apps.findIndex((item) => item.id === draggedRow.id)
+                  if (oldIndex === -1) {
+                    setDraggedRow(null)
+                    return
+                  }
+
+                  const nextApps = [...apps]
+                  const [movedItem] = nextApps.splice(oldIndex, 1)
+
+                  let newIndex = nextApps.findIndex((item) => item.id === record.id)
+                  if (dragOverPosition === 'below') {
+                    newIndex += 1
+                  }
+
+                  nextApps.splice(newIndex, 0, movedItem)
+                  setDraggedRow(null)
+                  void updateAppsOrder(nextApps)
+                },
               }
-            })}
+            }}
           />
+
+          {draggedRow && currentPage < totalPages && (
+            <div
+              className={`cross-page-dropzone ${dragOverDropZone === 'next' ? 'active' : ''}`}
+              onDragOver={(e) => {
+                e.preventDefault()
+                setDragOverDropZone('next')
+                if (!pageFlipTimer.current) {
+                  pageFlipTimer.current = window.setTimeout(() => {
+                    setCurrentPage((p) => Math.min(totalPages, p + 1))
+                    pageFlipTimer.current = null
+                  }, 500)
+                }
+              }}
+              onDragLeave={() => {
+                setDragOverDropZone(null)
+                clearPageFlipTimer()
+              }}
+              onDrop={(e) => {
+                e.preventDefault()
+                clearPageFlipTimer()
+                setDragOverDropZone(null)
+                if (!draggedRow) return
+                const oldIndex = apps.findIndex((a) => a.id === draggedRow.id)
+                if (oldIndex === -1) return
+                const nextApps = [...apps]
+                const [moved] = nextApps.splice(oldIndex, 1)
+                const targetIndex = currentPage * pageSize
+                const clampedIndex = Math.min(Math.max(0, targetIndex), nextApps.length)
+                nextApps.splice(clampedIndex, 0, moved)
+                setCurrentPage(currentPage + 1)
+                setDraggedRow(null)
+                void updateAppsOrder(nextApps)
+              }}
+            >
+              <ArrowDownOutlined /> Kéo vào đây để chuyển sang Trang {currentPage + 1}
+            </div>
+          )}
         </Card>
 
         <Modal
@@ -746,6 +1013,11 @@ function AdminAppsPage({
           </Form>
         </Modal>
       </Layout.Content>
+      <Layout.Footer className="portal-footer">
+        <Typography.Text type="secondary" style={{ fontSize: '12px' }}>
+          Design by <a href={portalInfo.designerUrl} target="_blank" rel="noopener noreferrer" style={{ color: 'inherit', fontWeight: 'bold', textDecoration: 'none' }}>{portalInfo.designer}</a> | Version {portalInfo.version} | Release Date: {portalInfo.releaseDate}
+        </Typography.Text>
+      </Layout.Footer>
     </Layout>
   )
 }

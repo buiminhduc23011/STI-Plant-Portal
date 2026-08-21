@@ -42,3 +42,14 @@ export type Toast = {
   tone: 'success' | 'error' | 'info'
   message: string
 }
+
+export type PortalInfo = {
+  version: string
+  releaseDate: string
+  designer: string
+  designerUrl: string
+  companyName: string
+  title: string
+  subtitle: string
+}
+

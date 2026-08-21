@@ -13,6 +13,15 @@ public sealed record PublicApplicationDto(
     int SortOrder,
     bool OpenInNewTab);
 
+public sealed record PortalInfoDto(
+    string Version,
+    string ReleaseDate,
+    string Designer,
+    string DesignerUrl,
+    string CompanyName,
+    string Title,
+    string Subtitle);
+
 public sealed record AdminApplicationDto(
     int Id,
     string Name,
